@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cloaker",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "cloaker.thejonbroadbent.com", "custom_domain": true }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cloaker", "database_id": "3076f803-5d9d-4b5f-8fab-20bad44ee2f7", "migrations_dir": "migrations" }
+  ],
+  "kv_namespaces": [{ "binding": "CLOAK_KV", "id": "7e9c086219ef4a46bc525c517653fac5" }],
+  "vars": {
+    "PUBLIC_ORIGIN": "https://cloaker.thejonbroadbent.com",
+    "CLOAK_KV_ID": "7e9c086219ef4a46bc525c517653fac5"
+  },
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
+  "observability": { "enabled": true }
+  // Secrets: SSO_SECRET (shared with auth.thejonbroadbent.com / every app)
+}

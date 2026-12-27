@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cloaker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f5bd5'/%3E%3Cpath d='M7 19l4-6 4 4 3-5 7 7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f6f5f2;--card:#fff;--ink:#1b1a17;--ink2:#3d3a35;--mute:#6b675f;--line:#e4e1da;--line2:#efede8;--hover:#f3f2ee;
+  --acc:#4f5bd5;--acc-ink:#fff;--good:#15803d;--bad:#c2410c;--wash:rgba(79,91,213,.08);
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111110;--card:#1a1918;--ink:#eeebe5;--ink2:#d5d1c9;--mute:#9b968c;--line:#2c2a27;--line2:#242220;--hover:#232220;
+  --acc:#8f98ff;--acc-ink:#111110;--good:#4ade80;--bad:#fb923c;--wash:rgba(143,152,255,.1);
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);min-height:100vh}
+a{color:var(--acc);text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:40}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px}
+.brand .sub{font-weight:500;font-size:12px;color:var(--mute);font-family:var(--mono);letter-spacing:.02em}
+.top .sp{flex:1}
+.top .me{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}
+.top a.l{color:var(--mute);font-size:13px;font-weight:600}
+.top a.l:hover{color:var(--ink)}
+.shell{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:calc(100vh - 52px)}
+.side{border-right:1px solid var(--line);padding:12px 10px;min-width:0}
+.side-h{display:flex;align-items:center;justify-content:space-between;padding:2px 6px 10px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.side-f{margin-top:14px;padding:10px 6px 0;border-top:1px solid var(--line2);font-size:12px;color:var(--mute)}
+.list{display:flex;flex-direction:column;gap:4px}
+.camp{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:9px 10px;cursor:pointer;color:var(--ink)}
+.camp:hover{background:var(--hover)}
+.camp.on{background:var(--card);border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.camp .nm{display:flex;align-items:center;gap:6px;font-weight:650;font-size:14px}
+.camp .hs{color:var(--mute);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.camp .st{display:flex;gap:6px;align-items:center;margin-top:5px;font-size:11.5px;color:var(--mute)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);flex:none}
+.dot.off{background:var(--bad)}
+.main{min-width:0;padding:20px 24px 0;max-width:1040px}
+.head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.head h1{font-size:21px;font-weight:700;margin:0;letter-spacing:-.01em}
+.head .sub{color:var(--mute);font-size:12.5px;margin-top:3px;font-family:var(--mono)}
+.head .sp{flex:1}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--wash);color:var(--acc);white-space:nowrap}
+.badge.warn{background:rgba(194,65,12,.1);color:var(--bad)}
+.badge.off{background:var(--line2);color:var(--mute)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:12px 0 16px}
+.tab{border:0;background:none;padding:9px 13px;font-weight:650;font-size:13.5px;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.card h2{font-size:13px;font-weight:700;margin:0 0 2px;letter-spacing:.01em}
+.card .hint{color:var(--mute);font-size:12.5px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+label{display:block;font-size:11.5px;font-weight:650;color:var(--mute);margin:10px 0 4px;letter-spacing:.02em}
+.card > label:first-of-type,.row > div > label:first-child{margin-top:2px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+textarea{min-height:64px;resize:vertical;font-family:var(--mono);font-size:12.5px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:transparent}
+input[type=checkbox]{width:auto;margin:0;accent-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);font-weight:500;margin:10px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer;font-weight:650;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{height:28px;padding:0 9px;font-size:12.5px}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.link-btn{border:0;background:none;color:var(--acc);font-weight:600;font-size:12.5px;cursor:pointer;padding:0}
+.link-btn:hover{text-decoration:underline}
+.savebar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 0;margin-top:6px}
+.savebar .sp{flex:1}
+.savebar .dirty{color:var(--mute);font-size:12.5px}
+.scroll{overflow-x:auto;margin:0 -18px;padding:0 18px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:650;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl input{padding:5px 7px;border-radius:6px;font-size:12.5px}
+.tbl .o-key{width:110px}.tbl .o-pri{width:64px}.tbl .o-geos{width:110px}.tbl .o-devices{width:120px}
+.tbl .c{text-align:center;width:44px}
+.tbl .o-url{min-width:220px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.stat b{display:block;font-size:24px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat small{color:var(--mute);font-size:12px}
+.chart{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:10px}
+.bar{flex:1;min-width:3px;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;border-radius:3px 3px 0 0;overflow:hidden}
+.bar i{display:block;background:var(--acc);width:100%}
+.bar u{display:block;background:var(--line);width:100%}
+.bar:hover u{background:var(--mute)}
+.axis{display:flex;justify-content:space-between;margin-top:6px;font:11px var(--mono);color:var(--mute)}
+.legend{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cols3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11.5px;font-weight:650;background:var(--wash);color:var(--acc);white-space:nowrap}
+.pill.h{background:rgba(21,128,61,.1);color:var(--good)}
+.pill.off{background:var(--line2);color:var(--mute)}
+.mono{font-family:var(--mono);font-size:12px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12px/1.5 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}
+.copyline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copyline input{flex:1;min-width:240px;font-family:var(--mono);font-size:12px}
+details{margin-top:10px}
+details summary{cursor:pointer;font-size:12.5px;font-weight:650;color:var(--acc)}
+.empty{padding:48px 12px;text-align:center;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:17px;margin:0 0 6px}
+.toast{position:fixed;left:16px;bottom:16px;z-index:100;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:9px;font-size:13px;font-weight:600;opacity:0;transform:translateY(6px);transition:.18s;pointer-events:none;max-width:80vw}
+.toast.show{opacity:1;transform:none}
+.toast.bad{background:var(--bad);color:#fff}
+.range{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.range button{border:0;background:none;padding:5px 11px;font-size:12.5px;font-weight:650;color:var(--mute);cursor:pointer}
+.range button.on{background:var(--acc);color:var(--acc-ink)}
+.an-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.an-head .sp{flex:1}
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .side{border-right:0;border-bottom:1px solid var(--line);display:flex;gap:8px;overflow-x:auto;padding:8px}
+  .side-h{display:none}.list{flex-direction:row}.camp{min-width:180px}.side-f{display:none}
+  .main{padding:14px 12px 0}
+  .row,.row3,.cols,.cols3{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Cloaker <span class="sub">cloaker.thejonbroadbent.com</span></div>
+  <div class="sp"></div>
+  <span class="me" id="me"></span>
+  <a class="l" href="/logout">Sign out</a>
+</header>
+<div class="shell">
+  <aside class="side">
+    <div class="side-h"><span>Campaigns</span><button class="btn sm pri" id="newbtn" type="button">+ New</button></div>
+    <div id="list" class="list"></div>
+    <div class="side-f">Every save publishes the campaign config to Workers KV. Site Workers read it by hostname; nothing calls this app at request time.</div>
+  </aside>
+  <main class="main" id="main"><div class="empty">Loading…</div></main>
+</div>
+<div id="toast" class="toast"></div>
+
+<template id="tpl-offer">
+  <tr>
+    <td><input class="o-key" placeholder="key"></td>
+    <td><input class="o-title" placeholder="Title"></td>
+    <td><input class="o-url" placeholder="https://..."></td>
+    <td><input class="o-geos" placeholder="US, GB or *"></td>
+    <td><input class="o-devices" placeholder="ios, android"></td>
+    <td><input class="o-pri" type="number" min="0" max="999" value="0"></td>
+    <td class="c"><input class="o-live" type="checkbox" checked></td>
+    <td class="c"><button class="btn sm danger o-rm" type="button" title="Remove">×</button></td>
+  </tr>
+</template>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => Number(n || 0).toLocaleString();
+
+const api = async (method, path, body) => {
+  const r = await fetch(path, { method, headers: body != null ? { "content-type": "application/json" } : {}, body: body != null ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+};
+
+const state = { me: null, campaigns: [], slug: null, campaign: null, creating: false, tab: "setup", stats: null, days: 14 };
+
+const REASON = {
+  ua: "Crawler UA", "no-ua": "No user-agent", method: "Non-GET method", "no-lang": "No Accept-Language",
+  "no-enc": "No Accept-Encoding", accept: "Not an HTML request", fetch: "Sub-request (not a navigation)",
+  verified: "Cloudflare verified bot", score: "Low bot score", http1: "HTTP/1.x", dc: "Datacentre network",
+  geo: "Geo blocked", human: "Browser", mobile: "Mobile browser", referer: "Social referer", off: "Killswitch",
+  key: "Bypass key (?k=)", preview: "Preview (?c= / ?v=)",
+};
+const reasonLabel = (w) => REASON[w] || w || "—";
+
+let toastTimer = null;
+function toast(msg, bad = false) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.className = "toast show" + (bad ? " bad" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = "toast"; }, 2800);
+}
+
+// ---------- boot ----------
+
+async function boot() {
+  try {
+    state.me = await api("GET", "/api/me");
+    $("#me").textContent = state.me.email;
+    await loadList();
+    const fromHash = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    const first = state.campaigns.find((c) => c.slug === fromHash) || state.campaigns[0];
+    if (first) select(first.slug); else renderNew();
+  } catch (e) {
+    if (String(e.message).includes("Sign in")) location.href = "/login";
+    else $("#main").innerHTML = `<div class="empty"><h2>Could not load</h2><p>${esc(e.message)}</p></div>`;
+  }
+}
+
+async function loadList() {
+  const r = await api("GET", "/api/campaigns");
+  state.campaigns = r.campaigns || [];
+  renderList();
+}
+
+function renderList() {
+  const el = $("#list");
+  if (!state.campaigns.length) { el.innerHTML = `<div style="color:var(--mute);font-size:12.5px;padding:6px 8px">No campaigns yet.</div>`; return; }
+  el.innerHTML = state.campaigns.map((c) => {
+    const s = c.stats24 || { bot: 0, human: 0 };
+    const total = (s.bot || 0) + (s.human || 0);
+    const share = total ? Math.round((s.bot / total) * 100) : 0;
+    const hosts = c.hosts || [];
+    return `<button class="camp${c.slug === state.slug && !state.creating ? " on" : ""}" data-slug="${esc(c.slug)}" type="button">
+      <div class="nm"><span class="dot${c.enabled ? "" : " off"}"></span>${esc(c.name)}</div>
+      <div class="hs">${esc(hosts[0] || "no domain")}${hosts.length > 1 ? " +" + (hosts.length - 1) : ""}</div>
+      <div class="st">${total ? fmt(total) + " hits / 24h · " + share + "% bots" : "no hits / 24h"}</div>
+    </button>`;
+  }).join("");
+  $$("#list .camp").forEach((b) => b.addEventListener("click", () => select(b.dataset.slug)));
+}
+
+// ---------- navigation ----------
+
+async function select(slug, push = true) {
+  state.creating = false;
+  state.slug = slug;
+  state.tab = "setup";
+  state.stats = null;
+  if (push) history.replaceState(null, "", "#" + slug);
+  renderList();
+  try {
+    const r = await api("GET", "/api/campaigns/" + slug);
+    state.campaign = r.campaign;
+    state.cfg = r.config;
+    renderMain();
+  } catch (e) {
+    $("#main").innerHTML = `<div class="empty"><h2>Could not load campaign</h2><p>${esc(e.message)}</p></div>`;
+  }
+}
+
+function renderNew() {
+  state.creating = true; state.slug = null; state.campaign = null; state.tab = "setup"; state.stats = null;
+  history.replaceState(null, "", "#new");
+  renderList();
+  renderMain();
+}
+
+window.addEventListener("hashchange", () => {
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  if (h === "new" && !state.creating) { renderNew(); return; }
+  if (h && h !== state.slug && state.campaigns.some((c) => c.slug === h)) select(h, false);
+});
+
+// ---------- main render ----------
+
+function renderMain() {
+  const m = $("#main");
+  if (state.creating) { m.innerHTML = campaignForm(null); wireForm(null); return; }
+  const c = state.campaign;
+  if (!c) { m.innerHTML = `<div class="empty"><h2>No campaign selected</h2><p>Pick a campaign on the left or create a new one.</p></div>`; return; }
+
+  const status = !c.enabled ? `<span class="badge warn">Killswitch off — real page shown to everyone</span>`
+    : c.publishedAt ? `<span class="badge">Published to KV · ${new Date(c.publishedAt).toLocaleString()}</span>`
+    : `<span class="badge off">Not published yet</span>`;
+  const head = `<div class="head">
+      <div><h1>${esc(c.name)}</h1><div class="sub">${esc((c.hosts || []).join(", "))}</div></div>
+      <div class="sp"></div>${status}
+    </div>
+    <div class="tabs">
+      <button class="tab${state.tab === "setup" ? " on" : ""}" data-tab="setup" type="button">Setup</button>
+      <button class="tab${state.tab === "analytics" ? " on" : ""}" data-tab="analytics" type="button">Analytics</button>
+    </div>
+    <div id="tabbody"></div>`;
+
+  m.innerHTML = head;
+  $$(".tab", m).forEach((b) => b.addEventListener("click", () => { state.tab = b.dataset.tab; renderMain(); }));
+  if (state.tab === "setup") { $("#tabbody").innerHTML = campaignForm(c); wireForm(c); }
+  else renderAnalytics();
+}
+
+function offerRow(o = {}) {
+  return `<tr>
+    <td><input class="o-key" placeholder="key" value="${esc(o.key || "")}"></td>
+    <td><input class="o-title" placeholder="Title" value="${esc(o.title || "")}"></td>
+    <td><input class="o-url" placeholder="https://..." value="${esc(o.url || "")}"></td>
+    <td><input class="o-geos" placeholder="US, GB or *" value="${esc((o.geos || ["*"]).join(", "))}"></td>
+    <td><input class="o-devices" placeholder="ios, android" value="${esc((o.devices || []).join(", "))}"></td>
+    <td><input class="o-pri" type="number" min="0" max="999" value="${esc(o.priority ?? 0)}"></td>
+    <td class="c"><input class="o-live" type="checkbox"${o.live !== false ? " checked" : ""}></td>
+    <td class="c"><button class="btn sm danger o-rm" type="button" title="Remove">×</button></td>
+  </tr>`;
+}
+
+function campaignForm(c) {
+  const isNew = !c;
+  const d = c || {
+    name: "", slug: "", hosts: [], brand: "", notes: "", enabled: true, safeMode: "mirror", safeUrl: "", safeEntry: "",
+    humanMode: "redirect", humanUrl: "", geos: ["*"], refererHosts: ["instagram.com", "facebook.com"], bypassKey: "", offers: [],
+  };
+  const firstHost = (d.hosts || [])[0] || "yourdomain.com";
+  const kvId = (state.me && state.me.kvId) || "<KV namespace id>";
+  const lookUrl = `${firstHost.startsWith("http") ? "" : "https://"}${firstHost}/?k=${d.bypassKey || "<key generated on save>"}`;
+  const rows = (d.offers || []).map((o) => offerRow(o)).join("");
+  const snippet = `import { cloak } from "./cloaker.js";
+export default {
+  fetch: (req, env, ctx) => cloak(req, env, ctx, {
+    // humanMode "assets": serve this Worker's static files; omit for redirect/proxy campaigns
+    onHuman: (r) => env.ASSETS ? env.ASSETS.fetch(r) : new Response("Not found", { status: 404 }),
+  }),
+};`;
+  const wranglerSnippet = `{
+  "name": "${esc((d.slug || "site"))}-cloaker",
+  "main": "src/worker.js",
+  "kv_namespaces": [{ "binding": "CLOAK_KV", "id": "${esc(kvId)}" }],
+  "routes": [{ "pattern": "${esc(firstHost)}", "custom_domain": true }]
+}`;
+  return `
+  <form id="cform" autocomplete="off">
+  <div class="card">
+    <h2>Campaign</h2>
+    <p class="hint">One campaign = one website. The key is the domain; the config is published to KV under every host below.</p>
+    <div class="row">
+      <div><label>Name</label><input id="f-name" value="${esc(d.name)}" placeholder="Onward Health" required></div>
+      <div><label>Slug${isNew ? "" : " (fixed)"}</label><input id="f-slug" value="${esc(d.slug || "")}" placeholder="onwardhealth"${isNew ? "" : " disabled"}></div>
+    </div>
+    <label>Domains (one per line — apex and www)</label>
+    <textarea id="f-hosts" placeholder="example.com&#10;www.example.com">${esc((d.hosts || []).join("\n"))}</textarea>
+    <div class="row">
+      <div><label>Brand</label><input id="f-brand" value="${esc(d.brand)}" placeholder="Shown on the fallback page"></div>
+      <div><label>Notes (private)</label><input id="f-notes" value="${esc(d.notes)}" placeholder="Anything to remember about this site"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="f-enabled"${d.enabled ? " checked" : ""}> Cloaker active <span style="color:var(--mute);font-weight:400">— uncheck as a killswitch: everyone gets the real page, nothing is cloaked, nothing is logged</span></label>
+  </div>
+
+  <div class="card">
+    <h2>Safe destination</h2>
+    <p class="hint">What crawlers, preview fetchers and blocked countries see.</p>
+    <div class="row">
+      <div><label>Mode</label><select id="f-safeMode">
+        <option value="mirror"${d.safeMode === "mirror" ? " selected" : ""}>Mirror an origin (reverse-proxy it)</option>
+        <option value="site"${d.safeMode === "site" ? " selected" : ""}>The site renders its own safe page</option>
+      </select></div>
+      <div><label>Origin to mirror</label><input id="f-safeUrl" value="${esc(d.safeUrl)}" placeholder="https://origin.example.com"></div>
+    </div>
+    <label>Bot entry path (optional — what crawlers get for /)</label>
+    <input id="f-safeEntry" value="${esc(d.safeEntry)}" placeholder="/ (leave blank for the origin's own front page)">
+  </div>
+
+  <div class="card">
+    <h2>Geo targeting &amp; referers</h2>
+    <p class="hint">Countries allowed to see the offer. Anyone from a country not listed is treated as a bot and gets the safe destination. <b>*</b> = every country.</p>
+    <div class="row">
+      <div><label>Allowed countries</label><input id="f-geos" value="${esc((d.geos || ["*"]).join(", "))}" placeholder="US, GB, CA, AU — or *"></div>
+      <div><label>Referer hosts that count as a real click</label><input id="f-refererHosts" value="${esc((d.refererHosts || []).join(", "))}" placeholder="instagram.com, facebook.com"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Offer destination</h2>
+    <p class="hint">What real visitors get — chosen by country, device and priority.</p>
+    <div class="row">
+      <div><label>Mode</label><select id="f-humanMode">
+        <option value="redirect"${d.humanMode === "redirect" ? " selected" : ""}>Redirect to the first eligible offer</option>
+        <option value="assets"${d.humanMode === "assets" ? " selected" : ""}>Serve the site's own content (quiz / landing page)</option>
+        <option value="proxy"${d.humanMode === "proxy" ? " selected" : ""}>Proxy another URL</option>
+      </select></div>
+      <div><label>Fallback / proxy URL</label><input id="f-humanUrl" value="${esc(d.humanUrl)}" placeholder="Used in proxy mode, or if no offer matches"></div>
+    </div>
+    <label>Offers${d.humanMode === "redirect" ? "" : " (optional — only used in redirect mode)"}</label>
+    <div class="scroll"><table class="tbl" id="offers">
+      <thead><tr><th>Key</th><th>Title</th><th>URL</th><th>Geos</th><th>Devices</th><th>Priority</th><th class="c">Live</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div style="margin-top:8px"><button class="btn sm" type="button" id="add-offer">+ Add offer</button>
+      <span style="color:var(--mute);font-size:12px;margin-left:8px">Lower priority runs first; offers at the same priority rotate per visitor. Devices: ios, android, other (blank = all).</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Private look link</h2>
+    <p class="hint">Shows the real page to you, skips geo and is not logged.</p>
+    <div class="copyline"><input id="f-look" readonly value="${esc(lookUrl)}"><button class="btn sm" type="button" id="copy-look">Copy</button></div>
+  </div>
+
+  <details>
+    <summary>Connect a site (Worker template)</summary>
+    <pre>${esc(snippet)}</pre>
+    <pre>${esc(wranglerSnippet)}</pre>
+  </details>
+
+  <div class="savebar">
+    ${isNew ? "" : `<button class="btn danger" type="button" id="del-btn">Delete</button>`}
+    <div class="sp"></div>
+    <span class="dirty" id="dirty"></span>
+    <button class="btn pri" type="submit" id="save-btn">${isNew ? "Create campaign" : "Save changes"}</button>
+  </div>
+  </form>`;
+}
+
+function wireForm(existing) {
+  const form = $("#cform");
+  if (!form) return;
+  const addRow = (o) => { const tb = $("#offers tbody"); tb.insertAdjacentHTML("beforeend", offerRow(o)); wireRemove(); };
+  const wireRemove = () => $$("#offers .o-rm").forEach((b) => { if (!b.dataset.w) { b.dataset.w = "1"; b.addEventListener("click", () => b.closest("tr").remove()); } });
+  wireRemove();
+  $("#add-offer").addEventListener("click", () => addRow({ priority: 0 }));
+  $("#copy-look").addEventListener("click", async () => {
+    const inp = $("#f-look"); inp.select();
+    try { await navigator.clipboard.writeText(inp.value); toast("Copied"); } catch { document.execCommand("copy"); toast("Copied"); }
+  });
+  form.addEventListener("input", () => { if ($("#dirty")) $("#dirty").textContent = "Unsaved changes"; });
+  if ($("#del-btn")) $("#del-btn").addEventListener("click", async () => {
+    if (!existing) return;
+    if (!confirm(`Delete campaign "${existing.name}"? Its config is removed from KV and its hits from the database.`)) return;
+    try { await api("DELETE", "/api/campaigns/" + existing.slug); toast("Deleted"); await loadList(); const next = state.campaigns[0]; if (next) select(next.slug); else renderNew(); }
+    catch (e) { toast(e.message, true); }
+  });
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const btn = $("#save-btn"); btn.disabled = true;
+    try {
+      const payload = {
+        name: $("#f-name").value.trim(),
+        hosts: $("#f-hosts").value,
+        brand: $("#f-brand").value.trim(),
+        notes: $("#f-notes").value.trim(),
+        enabled: $("#f-enabled").checked,
+        safeMode: $("#f-safeMode").value,
+        safeUrl: $("#f-safeUrl").value.trim(),
+        safeEntry: $("#f-safeEntry").value.trim(),
+        geos: $("#f-geos").value,
+        refererHosts: $("#f-refererHosts").value,
+        humanMode: $("#f-humanMode").value,
+        humanUrl: $("#f-humanUrl").value.trim(),
+        offers: $$("#offers tbody tr").map((tr) => ({
+          key: $(".o-key", tr).value.trim(),
+          title: $(".o-title", tr).value.trim(),
+          url: $(".o-url", tr).value.trim(),
+          geos: $(".o-geos", tr).value,
+          devices: $(".o-devices", tr).value,
+          priority: Number($(".o-pri", tr).value) || 0,
+          live: $(".o-live", tr).checked,
+        })),
+      };
+      if (!existing) payload.slug = $("#f-slug").value.trim();
+      const r = existing ? await api("PUT", "/api/campaigns/" + existing.slug, payload) : await api("POST", "/api/campaigns", payload);
+      const c = r.campaign;
+      toast(c.published === false ? "Saved, but KV publish failed — check the logs" : "Saved and published to Workers KV");
+      await loadList();
+      state.slug = c.slug; state.campaign = c; state.creating = false;
+      history.replaceState(null, "", "#" + c.slug);
+      renderList();
+      renderMain();
+    } catch (e) { toast(e.message, true); btn.disabled = false; }
+  });
+}
+
+// ---------- analytics ----------
+
+async function renderAnalytics() {
+  const body = $("#tabbody");
+  body.innerHTML = `<div class="empty">Loading analytics…</div>`;
+  try {
+    const s = await api("GET", `/api/campaigns/${state.slug}/stats?days=${state.days}`);
+    state.stats = s;
+    drawAnalytics(s);
+  } catch (e) {
+    body.innerHTML = `<div class="empty"><h2>Could not load analytics</h2><p>${esc(e.message)}</p></div>`;
+  }
+}
+
+function drawAnalytics(s) {
+  const body = $("#tabbody");
+  const t = s.totals || { bot: 0, human: 0, total: 0, botShare: null };
+  const share = t.botShare == null ? "—" : Math.round(t.botShare * 100) + "%";
+  const max = Math.max(1, ...s.byDay.map((d) => d.bot + d.human));
+  const bars = s.byDay.map((d) => {
+    const total = d.bot + d.human;
+    const bh = Math.round((d.bot / max) * 100), hh = Math.round((d.human / max) * 100);
+    return `<div class="bar" title="${esc(d.day)}: ${d.bot} bots · ${d.human} humans" style="height:100%"><u style="height:${hh}%"></u><i style="height:${bh}%"></i></div>`;
+  }).join("");
+  const table = (rows, key, label, n) => rows.length
+    ? `<table class="tbl"><thead><tr><th>${esc(label)}</th><th class="n">Hits</th><th class="n">Share</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r[key] || "—")}</td><td class="n">${fmt(r.n)}</td><td class="n">${n ? Math.round((r.n / n) * 100) + "%" : "—"}</td></tr>`).join("")}</tbody></table>`
+    : `<div style="color:var(--mute);font-size:13px;padding:8px 2px">Nothing yet.</div>`;
+  const recent = s.recent || [];
+  const recentHtml = recent.length
+    ? `<div class="scroll"><table class="tbl"><thead><tr><th>Time</th><th>Decision</th><th>Reason</th><th>Family</th><th>Country</th><th>Path</th><th>Offer</th><th>Network / UA</th></tr></thead><tbody>${recent.map((h) => `<tr>
+        <td class="mono" style="white-space:nowrap">${esc(new Date(h.ts).toLocaleString())}</td>
+        <td><span class="pill${h.verdict === "human" ? " h" : ""}">${esc(h.verdict)}</span></td>
+        <td>${esc(reasonLabel(h.why))}</td>
+        <td>${esc(h.via || "")}</td>
+        <td>${esc(h.country || "")}</td>
+        <td class="mono">${esc(h.path || "")}</td>
+        <td>${esc(h.offer || "")}</td>
+        <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(h.ua || "")}">${esc(h.org || h.ua || "")}</td>
+      </tr>`).join("")}</tbody></table></div>`
+    : `<div style="color:var(--mute);font-size:13px;padding:8px 2px">No hits recorded yet. Send a request to a site that has the runtime deployed.</div>`;
+
+  body.innerHTML = `
+  <div class="an-head">
+    <div class="range">${[7, 14, 30].map((d) => `<button data-days="${d}" class="${state.days === d ? "on" : ""}" type="button">${d} days</button>`).join("")}</div>
+    <div class="sp"></div>
+    <span style="color:var(--mute);font-size:12px">UTC days · since ${esc(s.since)}</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="k">Requests</div><b>${fmt(t.total)}</b><small>document requests seen</small></div>
+    <div class="stat"><div class="k">Humans</div><b style="color:var(--good)">${fmt(t.human)}</b><small>real visitors sent to the offer</small></div>
+    <div class="stat"><div class="k">Bots</div><b style="color:var(--acc)">${fmt(t.bot)}</b><small>sent to the safe destination</small></div>
+    <div class="stat"><div class="k">Bot share</div><b>${share}</b><small>of classified requests</small></div>
+  </div>
+  <div class="card">
+    <h2>Requests per day</h2>
+    <div class="chart">${bars}</div>
+    <div class="axis"><span>${esc(s.byDay[0]?.day || "")}</span><span>${esc(s.byDay[s.byDay.length - 1]?.day || "")}</span></div>
+    <div class="legend"><span><i style="background:var(--acc)"></i>Bots → safe page</span><span><i style="background:var(--line)"></i>Humans → offer</span></div>
+  </div>
+  <div class="cols3">
+    <div class="card"><h2>Bot families</h2>${table(s.topVia || [], "via", "Family", t.bot)}</div>
+    <div class="card"><h2>Why bots were caught</h2>${table((s.topWhy || []).map((r) => ({ ...r, why: reasonLabel(r.why) })), "why", "Reason", t.bot)}</div>
+    <div class="card"><h2>Bot networks</h2>${table(s.topOrg || [], "org", "AS organisation", t.bot)}</div>
+  </div>
+  <div class="cols">
+    <div class="card"><h2>Visitor countries</h2>${table(s.topCountry || [], "country", "Country", t.total)}</div>
+    <div class="card"><h2>Offers sent</h2>${table(s.topOffer || [], "offer", "Offer", t.human)}</div>
+  </div>
+  <div class="card"><h2>Recent requests</h2>${recentHtml}</div>`;
+
+  $$(".range button", body).forEach((b) => b.addEventListener("click", () => { state.days = Number(b.dataset.days); renderAnalytics(); }));
+}
+
+$("#newbtn").addEventListener("click", renderNew);
+boot();
+</script>
+</body>
+</html>

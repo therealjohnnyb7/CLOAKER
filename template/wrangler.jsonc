@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "my-cloaked-site",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  // Shared config KV namespace. Campaigns are published here by cloaker.thejonbroadbent.com.
+  "kv_namespaces": [{ "binding": "CLOAK_KV", "id": "7e9c086219ef4a46bc525c517653fac5" }],
+  // Optional: the human side served from this Worker's static files (campaign humanMode = "assets").
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  // One route per hostname in the campaign.
+  "routes": [{ "pattern": "example.com", "custom_domain": true }]
+}
