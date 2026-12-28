@@ -19,6 +19,7 @@ wrangler.jsonc          central Worker (cloaker) — D1 `cloaker`, KV `CLOAK_KV`
 migrations/0001_init.sql campaigns, offers, hits
 src/index.js            routes: SSO gate, UI, /api/campaigns*, /api/hit (public), /api/publish-all
 src/store.js            D1 CRUD, KV publish, hit ingest, analytics queries
+src/deploy.js           one-click deploy: upload the templated Worker + attach custom domains (Cloudflare API)
 src/validate.js         campaign + offer validation
 src/via.js              crawler UA -> family name
 src/ui.html             admin UI (vanilla JS, house style)
@@ -33,7 +34,21 @@ tools/sync-runtime.sh   copy runtime/cloaker.js into a site's src/
 ## Secrets and vars
 
 - `SSO_SECRET` — shared with `auth.thejonbroadbent.com` (see `JB_SSO`).
-- Vars: `PUBLIC_ORIGIN`, `CLOAK_KV_ID`.
+- `CF_API_TOKEN` — Cloudflare API token for the Deploy button: Account → Workers Scripts → Edit; Zone → Workers Routes → Edit, DNS → Edit, Zone → Read (all zones). Without it the rest of the app still works; deploy returns a clear error.
+- Vars: `PUBLIC_ORIGIN`, `CLOAK_KV_ID`, `CF_ACCOUNT_ID`.
+
+## Deploy site (one click)
+
+Setup tab → **Deploy Worker to Cloudflare**. It publishes the campaign config to KV, uploads a Worker `cloak-<slug>`
+(shared runtime + thin entry, bound to `CLOAK_KV`) and attaches every hostname as a custom domain through the
+Workers Domains API. Redirect and proxy campaigns are served directly by that Worker; `humanMode: "assets"` without
+its own Worker falls back to `humanUrl` (redirect) or 404.
+
+- A domain's existing Worker attachment is shown on the card before deploying; attaching replaces it, and the
+  deploy result records `replaced: "<old worker>"` per host.
+- Deleting a campaign that was deployed from here removes its custom domains and Worker script (best effort).
+- Sites that keep their own Worker (quiz assets, the Shadow Rewards router) should not be deployed from here;
+  their config edits still arrive via KV.
 
 ## Develop / deploy
 

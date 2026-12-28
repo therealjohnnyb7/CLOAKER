@@ -72,7 +72,9 @@ export default {
         const slug = cm[1];
         if (m === "GET") {
           const c = await store.getCampaign(env, slug);
-          return c ? json({ campaign: c, config: store.configFor(c, c.offers, env, c.hosts[0] || "") }) : json({ error: "Campaign not found." }, 404);
+          if (!c) return json({ error: "Campaign not found." }, 404);
+          const attached = await store.attachStatus(env, c.hosts);
+          return json({ campaign: { ...c, attached }, config: store.configFor(c, c.offers, env, c.hosts[0] || "") });
         }
         if (m === "PUT") {
           const body = await readBody();
@@ -90,6 +92,13 @@ export default {
       if (sm && m === "GET") {
         const r = await store.stats(env, sm[1], url.searchParams.get("days"));
         return r.error ? json({ error: r.error }, r.status || 400) : json(r);
+      }
+
+      const dm = p.match(/^\/api\/campaigns\/([a-z0-9-]+)\/deploy$/);
+      if (dm && m === "POST") {
+        const r = await store.deploy(env, dm[1]);
+        if (r.error) return json({ error: r.error, hosts: r.hosts || [] }, r.status || 400);
+        return json(r);
       }
 
       if (p === "/api/publish-all" && m === "POST") return json(await store.publishAll(env));

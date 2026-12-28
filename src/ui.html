@@ -306,6 +306,24 @@ function offerRow(o = {}) {
   </tr>`;
 }
 
+function deployState(d) {
+  const info = d.deployInfo;
+  if (d.deployedAt) {
+    const hs = (info && info.hosts) || [];
+    const attached = hs.filter((h) => h.ok).length;
+    let html = `<div style="font-size:13px">Worker <span class="mono">${esc(d.deployScript || "")}</span> deployed ${esc(new Date(d.deployedAt).toLocaleString())} · ${attached}/${hs.length} domain${hs.length === 1 ? "" : "s"} attached</div>`;
+    if (hs.length) html += `<div style="margin-top:6px;font-size:12.5px;display:flex;flex-direction:column;gap:3px">` + hs.map((h) => `<div><span class="pill${h.ok ? " h" : ""}">${h.ok ? "attached" : "failed"}</span> <span class="mono">${esc(h.host)}</span>${h.zone ? ` <span style="color:var(--mute)">(${esc(h.zone)})</span>` : ""}${h.replaced ? ` — <span style="color:var(--warn,#b45309)">replaced Worker ${esc(h.replaced)}</span>` : ""}${h.error ? ` — ${esc(h.error)}` : ""}</div>`).join("") + `</div>`;
+    if (info && info.ok === false && info.error) html += `<div style="margin-top:6px;font-size:12.5px;color:var(--bad)">Last attempt: ${esc(info.error)}</div>`;
+    return html;
+  }
+  if (info && info.ok === false) return `<div style="font-size:13px;color:var(--bad)">Last deploy failed: ${esc(info.error || "unknown error")}</div>`;
+  if (Array.isArray(d.attached)) {
+    const rows = d.attached.map((a) => `<div><span class="mono">${esc(a.host)}</span> ${a.service ? `— served by Worker <span class="mono">${esc(a.service)}</span> (deploying replaces it)` : `— <span style="color:var(--mute)">not attached to any Worker</span>`}</div>`).join("");
+    return `<div style="font-size:13px;color:var(--mute)">Not deployed from here yet.</div><div style="margin-top:6px;font-size:12.5px;display:flex;flex-direction:column;gap:3px">${rows}</div>`;
+  }
+  return `<div style="font-size:13px;color:var(--mute)">Not deployed from here yet — the config is in KV; deploy to create the Worker and attach the domains.</div>`;
+}
+
 function campaignForm(c) {
   const isNew = !c;
   const d = c || {
@@ -390,6 +408,14 @@ export default {
       <span style="color:var(--mute);font-size:12px;margin-left:8px">Lower priority runs first; offers at the same priority rotate per visitor. Devices: ios, android, other (blank = all).</span></div>
   </div>
 
+  <div class="card" id="deploy-card">
+    <h2>Deploy site</h2>
+    <p class="hint">Uploads the cloaker Worker for this campaign and attaches its domains on Cloudflare — no repo or wrangler needed. Serves redirect and proxy campaigns directly; for “serve the site's own content”, without a Worker of its own, visitors are redirected to the fallback URL when one is set.</p>
+    <div id="deploy-state">${deployState(d)}</div>
+    <div style="margin-top:10px"><button class="btn pri" type="button" id="deploy-btn"${isNew ? " disabled" : ""}>${d.deployedAt ? "Redeploy Worker" : "Deploy Worker to Cloudflare"}</button>
+      <span id="deploy-msg" style="color:var(--mute);font-size:12.5px;margin-left:8px">${isNew ? "Save the campaign first." : ""}</span></div>
+  </div>
+
   <div class="card">
     <h2>Private look link</h2>
     <p class="hint">Shows the real page to you, skips geo and is not logged.</p>
@@ -418,6 +444,24 @@ function wireForm(existing) {
   const wireRemove = () => $$("#offers .o-rm").forEach((b) => { if (!b.dataset.w) { b.dataset.w = "1"; b.addEventListener("click", () => b.closest("tr").remove()); } });
   wireRemove();
   $("#add-offer").addEventListener("click", () => addRow({ priority: 0 }));
+  if ($("#deploy-btn")) $("#deploy-btn").addEventListener("click", async () => {
+    if (!existing) return;
+    const btn = $("#deploy-btn"), msg = $("#deploy-msg");
+    btn.disabled = true;
+    msg.textContent = "Uploading Worker and attaching domains…";
+    try {
+      const r = await api("POST", "/api/campaigns/" + existing.slug + "/deploy");
+      toast(r.ok ? "Worker deployed and domains attached" : "Worker deployed, but some domains failed");
+      await loadList();
+      state.campaign = r.campaign; state.slug = existing.slug;
+      renderList(); renderMain();
+    } catch (e) {
+      // refresh the saved deploy state, then show the error
+      try { const cr = await api("GET", "/api/campaigns/" + existing.slug); state.campaign = cr.campaign; } catch {}
+      renderMain();
+      toast(e.message, true);
+    }
+  });
   $("#copy-look").addEventListener("click", async () => {
     const inp = $("#f-look"); inp.select();
     try { await navigator.clipboard.writeText(inp.value); toast("Copied"); } catch { document.execCommand("copy"); toast("Copied"); }
@@ -425,7 +469,7 @@ function wireForm(existing) {
   form.addEventListener("input", () => { if ($("#dirty")) $("#dirty").textContent = "Unsaved changes"; });
   if ($("#del-btn")) $("#del-btn").addEventListener("click", async () => {
     if (!existing) return;
-    if (!confirm(`Delete campaign "${existing.name}"? Its config is removed from KV and its hits from the database.`)) return;
+    if (!confirm(`Delete campaign "${existing.name}"? Its config is removed from KV, its hits from the database${existing.deployedAt ? ", and its deployed Worker + custom domains" : ""}.`)) return;
     try { await api("DELETE", "/api/campaigns/" + existing.slug); toast("Deleted"); await loadList(); const next = state.campaigns[0]; if (next) select(next.slug); else renderNew(); }
     catch (e) { toast(e.message, true); }
   });
@@ -464,6 +508,7 @@ function wireForm(existing) {
       state.slug = c.slug; state.campaign = c; state.creating = false;
       history.replaceState(null, "", "#" + c.slug);
       renderList();
+      try { const fresh = await api("GET", "/api/campaigns/" + c.slug); state.campaign = fresh.campaign; } catch {}
       renderMain();
     } catch (e) { toast(e.message, true); btn.disabled = false; }
   });

@@ -2,6 +2,7 @@
 
 import { validateCampaign, slugify, randomHex } from "./validate.js";
 import { viaOf } from "./via.js";
+import { deployCampaign, removeWorker, attachedHosts } from "./deploy.js";
 
 export const DEFAULT_ORIGIN = "https://cloaker.thejonbroadbent.com";
 
@@ -28,6 +29,9 @@ function shapeCampaign(r) {
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     publishedAt: r.published_at,
+    deployScript: r.deploy_script || "",
+    deployedAt: r.deployed_at || null,
+    deployInfo: j(r.deploy_info, null),
   };
 }
 
@@ -160,13 +164,40 @@ export async function updateCampaign(env, slug, body) {
 export async function deleteCampaign(env, slug) {
   const existing = await getCampaign(env, slug);
   if (!existing) return { error: "Campaign not found.", status: 404 };
+  let cleanup = null;
+  if (existing.deployScript || existing.deployedAt) {
+    try { cleanup = await removeWorker(env, existing); } catch (e) { cleanup = { ok: false, errors: [e.message] }; }
+  }
   await env.DB.prepare("DELETE FROM offers WHERE campaign_id = ?").bind(existing.id).run();
   await env.DB.prepare("DELETE FROM hits WHERE campaign_id = ?").bind(existing.id).run();
   await env.DB.prepare("DELETE FROM campaigns WHERE id = ?").bind(existing.id).run();
   for (const h of existing.hosts) {
     try { await env.CLOAK_KV.delete(h); } catch (e) { console.error("kv_delete", h, e.message); }
   }
-  return { ok: true, slug };
+  return { ok: true, slug, cleanup };
+}
+
+// For the campaign page: which Worker currently serves each host (best effort, null if CF is unavailable).
+export async function attachStatus(env, hosts) {
+  return attachedHosts(env, hosts);
+}
+
+// One-click deploy: publish the config to KV first (so the new Worker has it immediately), upload the
+// templated Worker, attach every hostname, and record the result on the campaign.
+export async function deploy(env, slug) {
+  const c = await getCampaign(env, slug);
+  if (!c) return { error: "Campaign not found.", status: 404 };
+  const published = await publish(env, c, c.offers, []);
+  const r = await deployCampaign(env, c);
+  if (r.error) {
+    await env.DB.prepare("UPDATE campaigns SET deploy_script = ?, deploy_info = ? WHERE id = ?")
+      .bind(r.script || c.deployScript || "", JSON.stringify({ ok: false, error: r.error, script: r.script || "", hosts: r.hosts || [], at: Date.now() }), c.id).run();
+    return { ...r, published };
+  }
+  await env.DB.prepare("UPDATE campaigns SET deploy_script = ?, deployed_at = CASE WHEN ? THEN ? ELSE deployed_at END, deploy_info = ? WHERE id = ?")
+    .bind(r.script, r.ok ? 1 : 0, Date.now(), JSON.stringify({ ...r, at: Date.now() }), c.id).run();
+  const saved = await getCampaign(env, slug);
+  return { ...r, published, campaign: saved };
 }
 
 export async function publishAll(env) {
