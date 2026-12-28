@@ -184,11 +184,11 @@ export async function attachStatus(env, hosts) {
 
 // One-click deploy: publish the config to KV first (so the new Worker has it immediately), upload the
 // templated Worker, attach every hostname, and record the result on the campaign.
-export async function deploy(env, slug) {
+export async function deploy(env, slug, runtimeSource) {
   const c = await getCampaign(env, slug);
   if (!c) return { error: "Campaign not found.", status: 404 };
   const published = await publish(env, c, c.offers, []);
-  const r = await deployCampaign(env, c);
+  const r = await deployCampaign(env, c, runtimeSource);
   if (r.error) {
     await env.DB.prepare("UPDATE campaigns SET deploy_script = ?, deploy_info = ? WHERE id = ?")
       .bind(r.script || c.deployScript || "", JSON.stringify({ ok: false, error: r.error, script: r.script || "", hosts: r.hosts || [], at: Date.now() }), c.id).run();

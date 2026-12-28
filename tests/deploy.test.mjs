@@ -73,7 +73,7 @@ test("deployCampaign uploads a Worker with the KV binding and attaches every hos
   globalThis.fetch = mock.fn;
   try {
     const env = { CF_API_TOKEN: "t", CF_ACCOUNT_ID: "acc", CLOAK_KV_ID: "kv1" };
-    const r = await deployCampaign(env, { slug: "example", hosts: ["example.com", "www.example.com"], safeUrl: "https://origin.example.com", brand: "Example" });
+    const r = await deployCampaign(env, { slug: "example", hosts: ["example.com", "www.example.com"], safeUrl: "https://origin.example.com", brand: "Example" }, RUNTIME);
     assert.equal(r.ok, true);
     assert.equal(r.script, "cloak-example");
     assert.equal(r.hosts.length, 2);
@@ -102,7 +102,7 @@ test("deployCampaign refuses hosts that are not in a Cloudflare zone, without up
   globalThis.fetch = mock.fn;
   try {
     const env = { CF_API_TOKEN: "t", CF_ACCOUNT_ID: "acc", CLOAK_KV_ID: "kv1" };
-    const r = await deployCampaign(env, { slug: "other", hosts: ["example.com", "other.org"], safeUrl: "https://origin.example.com", brand: "X" });
+    const r = await deployCampaign(env, { slug: "other", hosts: ["example.com", "other.org"], safeUrl: "https://origin.example.com", brand: "X" }, RUNTIME);
     assert.match(r.error, /Cloudflare zone/);
     assert.ok(mock.calls.every((c) => c.method === "GET"));
   } finally { globalThis.fetch = orig; }
@@ -111,6 +111,11 @@ test("deployCampaign refuses hosts that are not in a Cloudflare zone, without up
 test("deployCampaign needs CF_API_TOKEN", async () => {
   const r = await deployCampaign({}, { slug: "x", hosts: ["x.com"] });
   assert.match(r.error, /CF_API_TOKEN/);
+});
+
+test("runtime/cloaker.txt matches runtime/cloaker.js (run tools/sync-runtime.sh after editing the runtime)", () => {
+  const txt = readFileSync(new URL("../runtime/cloaker.txt", import.meta.url), "utf8");
+  assert.equal(txt, RUNTIME);
 });
 
 test("attachedHosts maps hosts to the Worker currently serving them", async () => {

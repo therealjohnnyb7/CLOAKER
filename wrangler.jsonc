@@ -14,8 +14,10 @@
     "CLOAK_KV_ID": "7e9c086219ef4a46bc525c517653fac5",
     "CF_ACCOUNT_ID": "7429e07b9dffdf3eaf840ba27d29c351"
   },
-  // runtime/cloaker.js is imported as text by src/deploy.js (the one-click deploy uploads it as the site Worker).
-  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/runtime/cloaker.js"], "fallthrough": true }],
+  // HTML (UI) and runtime/cloaker.txt (the site Worker source the Deploy button uploads; synced from
+  // runtime/cloaker.js by tools/sync-runtime.sh) are imported as text. runtime/cloaker.js stays a normal JS
+  // module for src/go.js.
+  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.txt"], "fallthrough": true }],
   "observability": { "enabled": true }
   // Secrets: SSO_SECRET (shared with auth.thejonbroadbent.com / every app), CF_API_TOKEN (Workers Scripts edit,
   // Workers Routes edit, DNS edit, Zone read — for the Deploy site button)

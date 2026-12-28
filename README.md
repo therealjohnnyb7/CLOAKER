@@ -50,6 +50,17 @@ its own Worker falls back to `humanUrl` (redirect) or 404.
 - Sites that keep their own Worker (quiz assets, the Shadow Rewards router) should not be deployed from here;
   their config edits still arrive via KV.
 
+## Hosted link (no Cloudflare access)
+
+`https://cloaker.thejonbroadbent.com/go/<slug>` — the same classifier, geo allow-list, device filter and offer
+pick as the edge runtime, run on this Worker's edge. Crawlers, preview fetchers and blocked countries get a 302
+to the safe destination; real visitors get a 302 to the eligible offer (redirect mode) or `humanUrl`. Works on
+any site without DNS access or a Worker; decisions land in the same hits/analytics. `?k=<bypass key>` shows the
+human side and is not logged; `?c=XX` previews another country. Shown in the campaign's Setup tab.
+
+The runtime source is `runtime/cloaker.js`; `runtime/cloaker.txt` is its copy embedded in this Worker (the text
+Deploy uploads), refreshed by `tools/sync-runtime.sh`. `npm test` fails if the two drift apart.
+
 ## Develop / deploy
 
 ```

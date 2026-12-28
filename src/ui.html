@@ -333,6 +333,8 @@ function campaignForm(c) {
   const firstHost = (d.hosts || [])[0] || "yourdomain.com";
   const kvId = (state.me && state.me.kvId) || "<KV namespace id>";
   const lookUrl = `${firstHost.startsWith("http") ? "" : "https://"}${firstHost}/?k=${d.bypassKey || "<key generated on save>"}`;
+  const origin = (state.me && state.me.origin) || "https://cloaker.thejonbroadbent.com";
+  const goLink = `${origin}/go/${d.slug || ""}`;
   const rows = (d.offers || []).map((o) => offerRow(o)).join("");
   const snippet = `import { cloak } from "./cloaker.js";
 export default {
@@ -420,6 +422,9 @@ export default {
     <h2>Private look link</h2>
     <p class="hint">Shows the real page to you, skips geo and is not logged.</p>
     <div class="copyline"><input id="f-look" readonly value="${esc(lookUrl)}"><button class="btn sm" type="button" id="copy-look">Copy</button></div>
+    <h2 style="margin-top:14px">Hosted link (no Cloudflare needed)</h2>
+    <p class="hint">Send traffic here when the domain has no cloaker Worker: bots and blocked countries go to the safe destination, real visitors to the eligible offer (geo + device apply).</p>
+    <div class="copyline"><input id="f-golink" readonly value="${isNew ? "Save the campaign to get the link" : esc(goLink)}"><button class="btn sm" type="button" id="copy-go"${isNew ? " disabled" : ""}>Copy</button></div>
   </div>
 
   <details>
@@ -464,6 +469,10 @@ function wireForm(existing) {
   });
   $("#copy-look").addEventListener("click", async () => {
     const inp = $("#f-look"); inp.select();
+    try { await navigator.clipboard.writeText(inp.value); toast("Copied"); } catch { document.execCommand("copy"); toast("Copied"); }
+  });
+  if ($("#copy-go")) $("#copy-go").addEventListener("click", async () => {
+    const inp = $("#f-golink"); inp.select();
     try { await navigator.clipboard.writeText(inp.value); toast("Copied"); } catch { document.execCommand("copy"); toast("Copied"); }
   });
   form.addEventListener("input", () => { if ($("#dirty")) $("#dirty").textContent = "Unsaved changes"; });

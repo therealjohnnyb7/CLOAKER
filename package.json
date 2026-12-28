@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test runtime/cloaker.test.mjs tests/validate.test.mjs tests/deploy.test.mjs",
+    "test": "node --test runtime/cloaker.test.mjs tests/validate.test.mjs tests/deploy.test.mjs tests/go.test.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   }

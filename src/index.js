@@ -5,6 +5,8 @@
 // sign-on (cookie jb_sso, SSO_SECRET).
 
 import UI from "./ui.html";
+import SITE_RUNTIME from "../runtime/cloaker.txt";
+import { goRedirect } from "./go.js";
 import { ssoUser, ssoLoginUrl, ssoLogoutUrl } from "./sso.js";
 import * as store from "./store.js";
 
@@ -37,6 +39,15 @@ export default {
         try { body = await request.json(); } catch { return json({ error: "JSON body required." }, 400); }
         const r = await store.ingestHit(env, body);
         return r.error ? json(r, 400) : json({ ok: true });
+      }
+      // Hosted redirect link for sites with no cloaker Worker: /go/<slug> (public).
+      const gm = p.match(/^\/go\/([a-z0-9-]+)\/?$/);
+      if (gm && (m === "GET" || m === "HEAD")) {
+        const r = await goRedirect(store, env, gm[1], request, url);
+        if (!r) return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+        if (r.hit) ctx.waitUntil(store.ingestHit(env, r.hit).catch((e) => console.error("go_hit", e.message)));
+        if (!r.location) return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+        return new Response(m === "HEAD" ? null : null, { status: 302, headers: { location: r.location, "cache-control": "no-store" } });
       }
       if (p === "/login" && m === "GET") return Response.redirect(ssoLoginUrl(url.origin + "/"), 302);
       if (p === "/logout" && m === "GET") return new Response(null, { status: 303, headers: { location: ssoLogoutUrl } });
@@ -96,7 +107,7 @@ export default {
 
       const dm = p.match(/^\/api\/campaigns\/([a-z0-9-]+)\/deploy$/);
       if (dm && m === "POST") {
-        const r = await store.deploy(env, dm[1]);
+        const r = await store.deploy(env, dm[1], SITE_RUNTIME);
         if (r.error) return json({ error: r.error, hosts: r.hosts || [] }, r.status || 400);
         return json(r);
       }
