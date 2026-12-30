@@ -23,17 +23,20 @@ export async function goRedirect(store, env, slug, request, url) {
   const seed = hashSeed((request.headers.get("cf-connecting-ip") || "") + "|" + ua);
 
   const firstHost = (c.hosts && c.hosts[0]) || "";
-  const safe = cfg.safeUrl ? cfg.safeUrl.replace(/\/+$/, "") + (cfg.safeEntry || "/") : (firstHost ? "https://" + firstHost + "/" : "");
+  const site = firstHost ? "https://" + firstHost + "/" : "";
+  const safe = cfg.safeUrl ? cfg.safeUrl.replace(/\/+$/, "") + (cfg.safeEntry || "/") : site;
 
   let location = "", offerKey = "";
   if (verdict.bot) {
-    location = safe || cfg.humanUrl || "";
+    location = safe || cfg.humanUrl || site;
+  } else if (cfg.humanMode === "redirect") {
+    const o = chooseOffer(cfg, { country, device, seed });
+    if (o && o.url) { offerKey = o.key || ""; location = o.url; }
+    if (!location) location = cfg.humanUrl || safe || site;
   } else {
-    if (cfg.humanMode === "redirect") {
-      const o = chooseOffer(cfg, { country, device, seed });
-      if (o && o.url) { offerKey = o.key || ""; location = o.url; }
-    }
-    if (!location) location = cfg.humanUrl || safe || "";
+    // assets / proxy: the hosted link cannot serve the site's files; send the visitor to the fallback
+    // URL, or to the site's own host in assets mode. Never the safe origin (that is the bot page).
+    location = cfg.humanUrl || site;
   }
 
   const cf = request.cf || {};

@@ -87,6 +87,14 @@ test("go: assets mode falls back to humanUrl for humans, safe URL for bots", asy
   assert.equal(bot.location, "https://origin.demo.test/safe");
 });
 
+test("go: assets mode with no humanUrl sends humans to the site's first host, not the safe origin", async () => {
+  const c = { ...baseCampaign(), humanMode: "assets", humanUrl: "" };
+  const human = await goRedirect(storeFor(c), env, "demo", req("", { ua: IPHONE }), url());
+  assert.equal(human.location, "https://demo.test/");
+  const bot = await goRedirect(storeFor(c), env, "demo", req("", { ua: GOOGLEBOT, headers: {} }), url());
+  assert.equal(bot.location, "https://origin.demo.test/safe");
+});
+
 test("go: killswitch off sends everyone to the human destination", async () => {
   const c = { ...baseCampaign(), enabled: false };
   const r = await goRedirect(storeFor(c), env, "demo", req("", { ua: "curl/8.0", headers: {} }), url());
